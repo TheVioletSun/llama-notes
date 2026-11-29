@@ -37,9 +37,11 @@ Parameters --presence-penalty 0.0 --repeat-penalty 1.0 --frequency-penalty 0.0 -
 ```
 # Gemma 4 26B A4B. MOE.
 ## With expert offload, good quant - 50 t/s (40 for thinking mode)
-./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 5 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning on --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0
+./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 5 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning off --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0
+## Almost the same, but for agentic tasks with fast image input and web search
+./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 9 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning off --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0 --mcp-servers-config ~/.config/mcp-config/mcp.json --allow-unauthenticated-tools
 ## Without expert offload, forced quant - 70 t/s (50 for thinking mode)
-./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ3_XXS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --ctx-size 98304 --n-gpu-layers 999 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning on --jinja --temp 0.6 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0
+./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ3_XXS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 999 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning on --jinja --temp 0.6 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0
 
 # Qwen 3.6 35B A3B. MOE
 ## With expert offload, good quant - 40 t/s (35 for thinking mode)
@@ -82,6 +84,14 @@ serve - launch llama.cpp server with OpenAI API
 - Install opencode-cli
 - Add configuration file for the local model via llama.cpp to `~/.config/opencode/opencode.json` (like the one in the repo). For baseURL use the url, that `llama serve` command outputs, with `/v1`.
 - Use command `opencode pair`. It gives url, which leads to WebUI of the opencode.
+
+6. Add web-search capabilities to the native llama.cpp webUI.
+It can be done by adding MCP server.
+One option - duckduckgo-mcp-server
+- Make sure you have python (3.10+) installed and created/activated virtual env (`python -m venv mcp-venv`, `source mcp-venv/bin/activate`).
+- Install the mcp - `pip install "duckduckgo-mcp-server[browser]"`
+- Put mcp.json to the dedicated path.
+- Call llama.cpp with options `--mcp-servers-config ~/.config/mcp-config/mcp.json --allow-unauthenticated-tools`. Alternatively, you could set up API key instead allowing unauthenticated tools or exposing LLM only locally (without --host 0.0.0.0).
 
 
 

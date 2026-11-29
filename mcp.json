@@ -1,0 +1,20 @@
+{
+  "__comment": "Make sure to call `source ~/python-env/mcp/bin/activate` first",
+  "mcpServers": {
+    "ddg-search": {
+      "command": "python",
+      "args": [
+        "-m",
+        "duckduckgo_mcp_server.server",
+        "--search-backend",
+        "curl",
+        "--fetch-backend",
+        "curl"
+      ],
+      "env": {
+        "DDG_REGION": "ru-ru",
+        "DDG_SAFE_SEARCH": "MODERATE"
+      }
+    }
+  }
+}
