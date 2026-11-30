@@ -18,7 +18,8 @@
       "name": "llama.cpp",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "http://127.0.0.1:9931/v1"
+        "baseURL": "http://127.0.0.1:9931/v1",
+        "apiKey": "<your-api-key>"
       },
       "models": {
         "local-model": {
