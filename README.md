@@ -4,7 +4,8 @@
 
 2. Compile llama.cpp (https://github.com/ggml-org/llama.cpp) with command:
 ```
-cmake -B "~/llama.cpp/build" -G Ninja -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache -DGGML_LTO=ON -DGGML_CPU_KLEIDIAI=OFF -DGGML_CUDA=ON -DGGML_NATIVE=ON -DGGML_CUDA_PDL=ON -DGGML_CUDA_GRAPHS=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=120
+rm -rf build
+cmake -B "~/llama.cpp/build" -G Ninja -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CUDA_COMPILER_LAUNCHER=ccache -DGGML_LTO=ON -DGGML_CPU_KLEIDIAI=OFF -DGGML_CUDA=ON -DGGML_NATIVE=ON -DGGML_CUDA_PDL=ON -DGGML_CUDA_GRAPHS=ON -DGGML_CUDA_FA_ALL_QUANTS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=120
 
 -B - build directory
 -G - generator
@@ -35,26 +36,24 @@ Common sets of params for different tasks (model independent):
 * chat/writing: --temp 0.8 --min-p 0.05 --top-p 0.95
 Parameters --presence-penalty 0.0 --repeat-penalty 1.0 --frequency-penalty 0.0 - default `turned off` (defense from cycling). Non default values slow models down up to 50%.
 ```
+# Qwen 4 35B A3B MOE.
+## Engram tables of a better quant are loaded from SSD (-ot + --lazy-mode + --load-mode).
+./llama serve -m ~/llm_models/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --ple ~/llm_models/Qwen4-35B-A3B-engram-Q8_0.gguf_file --mmproj ~/llm_models/Qwen4-35B-A3B-mmproj-F16.gguf --no-mmproj-offload -ngl 99 -ot "per_layer_token_embd=CPU" --n-cpu-moe 22 --moe-cache-mib 2048 --load-mode mmap --lazy-mode on -fa on --cache-type-k q8_0 --cache-type-v q8_0 -c 98304 -b 2048 -ub 512 -t 6 --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --host 0.0.0.0
+
 # Gemma 4 26B A4B. MOE.
-## With expert offload, good quant - 50 t/s (40 for thinking mode)
-./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 5 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning off --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0
-## Almost the same, but for agentic tasks with fast image input and web search
-./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 9 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning off --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0 --mcp-servers-config ~/.config/mcp-config/mcp.json --api-key <your-api-key>
-## Without expert offload, forced quant - 70 t/s (50 for thinking mode)
-./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ3_XXS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 999 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning on --jinja --temp 0.6 --top-p 0.8 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0
+## With expert offload, good quant - 50 t/s (40 for thinking mode). For agentic tasks with fast image input and web search
+./llama serve -m ~/llm_models/gemma-4-26B-A4B-it-UD-IQ4_XS.gguf --mmproj ~/llm_models/gemma-4-26B-A4B-it-mmproj-F16.gguf --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 10 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning off --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0 --mcp-servers-config ~/.config/mcp-config/mcp.json --api-key <your-api-key>
+## Uncensored version
+./llama serve -m ~/llm_models/Gemma4-26B-A4B-Uncensored-HauhauCS-Balanced-IQ4_XS.gguf --mmproj ~/llm_models/Gemma4-26B-A4B-Uncensored-HauhauCS-Balanced-mmproj-f16.gguf --ctx-size 98304 --n-gpu-layers 999 --n-cpu-moe 10 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 512 --ubatch-size 512 --reasoning off --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --load-mode none --host 0.0.0.0 --mcp-servers-config ~/.config/mcp-config/mcp.json --api-key <your-api-key>
 
 # Qwen 3.6 35B A3B. MOE
 ## With expert offload, good quant - 40 t/s (35 for thinking mode)
-### Thinking mode
-./llama serve -m ~/llm_models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf --mmproj ~/llm_models/Qwen3.6-35B-A3B-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 99 --n-cpu-moe 12 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --reasoning on --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --load-mode none --host 0.0.0.0
-### No thinking mode
-./llama serve -m ~/llm_models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf --mmproj ~/llm_models/Qwen3.6-35B-A3B-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 99 --n-cpu-moe 12 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --reasoning off --reasoning-budget 0 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --load-mode none --host 0.0.0.0
-## Without expert offload to CPU and without reasoning - 70 t/s (for fast tasks - no reasoning, forced quant)
-./llama serve -m ~/llm_models/Qwen3.6-35B-A3B-UD-IQ3_XXS.gguf --mmproj ~/llm_models/Qwen3.6-35B-A3B-mmproj-F16.gguf --no-mmproj-offload --ctx-size 131072 --n-gpu-layers 99 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --reasoning off --reasoning-budget 0 --jinja --temp 0.6 --top-p 0.8 --top-k 21 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --load-mode mmap --host 0.0.0.0
+### Thinking mode on (normal coding)
+./llama serve -m ~/llm_models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf --mmproj ~/llm_models/Qwen3.6-35B-A3B-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 99 --n-cpu-moe 16 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --reasoning on --reasoning-budget 8192 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --load-mode none --host 0.0.0.0
+### Thinking mode off (fast simple coding)
+./llama serve -m ~/llm_models/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf --mmproj ~/llm_models/Qwen3.6-35B-A3B-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 99 --n-cpu-moe 16 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --reasoning off --reasoning-budget 0 --jinja --temp 0.3 --top-p 0.9 --top-k 40 --min-p 0.05 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --load-mode none --host 0.0.0.0
 
-# Qwen 3.8 27B. Dense model.
-## Quite slow (27B active params). Reasoning on (for complex tasks). Forced quant makes reasoning not relible (not recommended option).
-./llama serve -m ~/llm_models/Qwen3.8-27B-UD-IQ3_S.gguf --mmproj ~/llm_models/Qwen3.8-27B-mmproj-F16.gguf --no-mmproj-offload --ctx-size 98304 --n-gpu-layers 999 --flash-attn 1 --cache-type-k q8_0 --cache-type-v q8_0 --batch-size 2048 --ubatch-size 512 --jinja --temp 0.3 --top-p 0.95 --top-k 40 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --parallel 1 --host 0.0.0.0
+
 
 serve - launch llama.cpp server with OpenAI API
 -m - path to the model GGUF
