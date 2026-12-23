@@ -18,8 +18,7 @@
       "name": "llama.cpp",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "http://127.0.0.1:9931/v1",
-        "apiKey": "<your-api-key>"
+        "baseURL": "http://127.0.0.1:9931/v1"
       },
       "models": {
         "local-model": {
@@ -35,6 +34,41 @@
           }
         }
       }
+    },
+    "PolzaAI": {
+      "name": "polza.ai",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://polza.ai/api/v1",
+        "apiKey": "{file:~/.secrets/polza-token}"
+      },
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1214": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1214",
+          "capabilities": {
+            "tools": true,
+            "input": ["text","image"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 943718
+          }
+        },
+        "qwen/qwen4-35b-a3b": {
+          "modelID": "qwen/qwen4-35b-a3b",
+          "capabilities": {
+            "tools": true,
+            "input": ["text","image"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        }
+      }
     }
   }
 }
+
